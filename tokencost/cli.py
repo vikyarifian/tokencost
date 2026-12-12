@@ -85,3 +85,65 @@ def format_text_table(report: UsageReport) -> str:
     return "\n".join(lines)
 
 
+def main(args: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Calculate itemized prompt and completion token costs for LLM log entries."
+    )
+    parser.add_argument(
+        "-r",
+        "--rates",
+        required=True,
+        help="Path to pricing rate sheet JSON file",
+    )
+    parser.add_argument(
+        "-f",
+        "--format",
+        choices=["text", "json"],
+        default="text",
+        help="Output format: text or json (default: text)",
+    )
+    parser.add_argument(
+        "file",
+        nargs="?",
+        default=None,
+        help="Log file path (reads from stdin if omitted or '-')",
+    )
+
+    opts = parser.parse_args(args)
+
+    rates_path = Path(opts.rates)
+    if not rates_path.exists():
+        sys.stderr.write(f"Error: rates file standard path '{opts.rates}' not found.\n")
+        return 1
+
+    try:
+        rates_data = rates_path.read_text(encoding="utf-8")
+        rates = RateSheet.from_json(rates_data)
+    except Exception as e:
+        sys.stderr.write(f"Error reading rate sheet: {e}\n")
+        return 1
+
+    try:
+        if opts.file and opts.file != "-":
+            entries = parse_log_file(opts.file)
+        else:
+            entries = list(parse_log_stream(sys.stdin))
+    except Exception as e:
+        sys.stderr.write(f"Error parsing log input: {e}\n")
+        return 1
+
+    report = calculate_costs(entries, rates)
+
+    if opts.format == "json":
+        if hasattr(report, "model_dump_json"):
+            print(report.model_dump_json(indent=2))
+        else:
+            print(json.dumps(report, default=str, indent=2))
+    else:
+        print(format_text_table(report))
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
