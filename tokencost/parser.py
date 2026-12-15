@@ -20,3 +20,8 @@ def parse_log_stream(stream: Iterable[str]) -> Iterator[LogEntry]:
             yield LogEntry(**data)
 
 
+def parse_log_file(file_path: str) -> List[LogEntry]:
+    """Read a log file and parse its lines into a list of LogEntry objects."""
+    path = Path(file_path)
+    with path.open("r", encoding="utf-8") as f:
+        return list(parse_log_stream(f))
