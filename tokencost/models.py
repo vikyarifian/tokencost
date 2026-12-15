@@ -53,3 +53,22 @@ class LogEntry(BaseModel):
     completion_tokens: int = 0
 
 
+class UsageItem(BaseModel):
+    """Itemized token usage and cost for a specific department and model."""
+
+    department: str
+    model: str
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    prompt_cost: float = 0.0
+    completion_cost: float = 0.0
+    total_cost: float = 0.0
+
+
+class UsageReport(BaseModel):
+    """Aggregated usage report containing itemized costs and grand totals."""
+
+    items: List[UsageItem] = Field(default_factory=list)
+    total_prompt_cost: float = 0.0
+    total_completion_cost: float = 0.0
+    grand_total_cost: float = 0.0
